@@ -68,8 +68,10 @@ jobs:
       run: |
         spin test -- --doctest-modules
     - name: Smoke test benchmarks
-      # Runs a single benchmark in asv dry-run mode so that CI catches
+      # Runs every benchmark once in asv dry-run mode so that CI catches
       # future incompatibilities between spin bench, spin and asv.
       run: |
-        asv machine --yes
+        # `python -m asv`, not `asv`: the asv.exe launcher in conda-forge's
+        # Windows package points at a Python that only exists on its build host.
+        python -m asv machine --yes
         spin bench --quick

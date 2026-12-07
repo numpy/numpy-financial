@@ -24,6 +24,12 @@ does not save results. Because it is a dry run, the timings are only a rough gui
 spin bench -t Npv2D.time_broadcast
 ```
 
+To check that the benchmarks run (once each, so timings are not meaningful):
+
+```shell
+spin bench --quick
+```
+
 To benchmark committed revisions and save results for publishing, use ASV:
 
 ```shell
