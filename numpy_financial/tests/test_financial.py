@@ -750,6 +750,40 @@ class TestFv:
         )
 
 
+
+class TestSmallRates:
+    # For a rate close to zero, 1 + rate drops most of the rate's digits and
+    # (1 + rate) ** nper - 1 cancels. The expected values are exact (mpmath
+    # at 50 digits) for the float64 inputs.
+    @pytest.mark.parametrize(
+        ("func", "args", "desired"),
+        [
+            (npf.pmt, (1e-15, 360, 100000), -277.77777777782792),
+            (npf.pmt, (1e-15, 360, 100000, 0, "begin"), -277.77777777782764),
+            (npf.pmt, (1e-10, 12, 1000), -83.3333333875),
+            (npf.fv, (1e-15, 360, -100, 0), 36000.000000006462),
+            (npf.fv, (1e-12, 120, -1, 0), 120.00000000714),
+            (npf.fv, (1e-13, 360, -100, 0, "begin"), 36000.0000006498),
+            (npf.pv, (1e-9, 360, -1000), 359999.93502000784),
+            (npf.pv, (1e-12, 360, -1000, 0, "begin"), 359999.99993538),
+        ],
+    )
+    def test_small_rate(self, func, args, desired):
+        assert_allclose(func(*args), desired, rtol=1e-13)
+
+    def test_array_with_small_and_ordinary_rates(self):
+        rates = numpy.array([1e-15, 0.05 / 12, 0.0])
+        assert_allclose(
+            npf.pmt(rates, 360, 100000),
+            [-277.77777777782792, -536.8216230121398, -277.77777777777777],
+            rtol=1e-13,
+        )
+
+    def test_rate_at_or_below_minus_one_keeps_the_power(self):
+        assert_allclose(npf.fv(-2, 2, 0, -1), 1)
+        assert_allclose(npf.pv(-2, 2, 0, -1), 1)
+
+
 class TestIrr:
     def test_npv_irr_congruence(self):
         # IRR is defined as the rate required for the present value of
