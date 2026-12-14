@@ -128,6 +128,30 @@ def _convert_when(when: Any) -> Any:
     except (KeyError, TypeError):
         return [_when_to_num[x] for x in when]
 
+
+def _growth(rate, nper):
+    """Return ``(1 + rate) ** nper`` and ``(1 + rate) ** nper - 1``.
+
+    For a float ``rate`` close to zero, ``1 + rate`` keeps only the leading
+    digits of the rate and ``(1 + rate) ** nper - 1`` cancels, so these are
+    computed as ``exp(nper * log1p(rate))`` and ``expm1(nper * log1p(rate))``.
+    A rate at or below -1, and inputs that are not floats (integers,
+    ``Decimal`` objects), keep the power.
+    """
+    rate_array = np.asarray(rate)
+    nper_array = np.asarray(nper)
+    temp = (1 + rate) ** nper
+    if rate_array.dtype.kind != "f" or nper_array.dtype.kind not in "biuf":
+        return temp, temp - 1
+    with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+        log_growth = nper_array * np.log1p(rate_array)
+        above = rate_array > -1
+        return (
+            np.where(above, np.exp(log_growth), temp),
+            np.where(above, np.expm1(log_growth), temp - 1),
+        )
+
+
 @overload
 def fv(
     rate: _AsFloat,
@@ -229,7 +253,7 @@ def fv(rate, nper, pmt, pv, when: _When = 'end'):
     5% (annually) compounded monthly?
 
     >>> npf.fv(0.05/12, 10*12, -100, -100)
-    15692.92889433575
+    15692.928894335822
 
     By convention, the negative sign represents cash flow out (i.e. money not
     available today).  Thus, saving $100 a month at 5% annual interest leads
@@ -253,11 +277,11 @@ def fv(rate, nper, pmt, pv, when: _When = 'end'):
     fv_array[zero] = -(pv[zero] + pmt[zero] * nper[zero])
 
     rate_nonzero = rate[nonzero]
-    temp = (1 + rate_nonzero) ** nper[nonzero]
+    temp, temp_m1 = _growth(rate_nonzero, nper[nonzero])
     fv_array[nonzero] = (
             - pv[nonzero] * temp
             - pmt[nonzero] * (1 + rate_nonzero * when[nonzero]) / rate_nonzero
-            * (temp - 1)
+            * temp_m1
     )  # fmt: skip
 
     if np.ndim(fv_array) == 0:
@@ -377,7 +401,7 @@ def pmt(rate, nper, pv, fv: Any = 0, when: _When = 'end'):
     years at an annual interest rate of 7.5%?
 
     >>> npf.pmt(0.075/12, 12*15, 200000)
-    np.float64(-1854.0247200054619)
+    np.float64(-1854.0247200054766)
 
     In order to pay-off (i.e., have a future-value of 0) the $200,000 obtained
     today, a monthly payment of $1,854.02 would be required.  Note that this
@@ -393,11 +417,11 @@ def pmt(rate, nper, pv, fv: Any = 0, when: _When = 'end'):
     """
     when = _convert_when(when)
     (rate, nper, pv, fv, when) = map(np.array, [rate, nper, pv, fv, when])
-    temp = (1 + rate) ** nper
+    temp, temp_m1 = _growth(rate, nper)
     mask = (rate == 0)
     masked_rate = np.where(mask, 1, rate)
     fact = np.where(mask != 0, nper,
-                    (1 + masked_rate * when) * (temp - 1) / masked_rate)
+                    (1 + masked_rate * when) * temp_m1 / masked_rate)
     return -(fv + pv * temp) / fact
 
 @overload
@@ -859,7 +883,7 @@ def pv(rate, nper, pmt, fv: Any = 0, when: _When = 'end'):
     interest rate is 5% (annually) compounded monthly.
 
     >>> npf.pv(0.05/12, 10*12, -100, 15692.93)
-    np.float64(-100.00067131625819)
+    np.float64(-100.00067131621272)
 
     By convention, the negative sign represents cash flow out
     (i.e., money not available today).  Thus, to end up with
@@ -880,8 +904,8 @@ def pv(rate, nper, pmt, fv: Any = 0, when: _When = 'end'):
     """
     when = _convert_when(when)
     rate, nper, pmt, fv, when = map(np.asarray, [rate, nper, pmt, fv, when])
-    temp = (1 + rate) ** nper
-    fact = np.where(rate == 0, nper, (1 + rate * when) * (temp - 1) / rate)
+    temp, temp_m1 = _growth(rate, nper)
+    fact = np.where(rate == 0, nper, (1 + rate * when) * temp_m1 / rate)
     return -(fv + pmt * fact) / temp
 
 
