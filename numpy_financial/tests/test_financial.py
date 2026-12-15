@@ -173,6 +173,19 @@ class TestRate:
     def test_rate(self):
         assert_allclose(npf.rate(10, 0, -3500, 10000), 0.1107, rtol=1e-4)
 
+    def test_rate_annuity_due_zero_future_value(self):
+        result = npf.rate(20, -17500, 100000, 0, "begin")
+        assert_allclose(result, npf.irr([82500] + [-17500] * 19))
+
+    def test_rate_annuity_due_decimal(self):
+        result = npf.rate(20, Decimal(-17500), Decimal(100000), 0, 1)
+        assert_decimal_close(result, Decimal("0.20609053888721"))
+
+    def test_rate_mixed_payment_timings(self):
+        result = npf.rate([20, 10, 10], [17500, 0, 20], [-100000, -3500, -3500],
+                          [0, 10000, 10000], [1, 0, 1])
+        assert_allclose(result, [0.20609053888721, 0.11069085371427, 0.11485915316199])
+
     @pytest.mark.parametrize("number_type", [Decimal, float])
     @pytest.mark.parametrize("when", [0, 1, "end", "begin"])
     def test_rate_with_infeasible_solution(self, number_type, when):
