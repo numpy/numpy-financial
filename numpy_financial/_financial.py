@@ -901,6 +901,10 @@ def _g_div_gp(r, n, p, x, y, w) -> Any:
           - p * (t1 - 1) * (r * w + 1) / (r ** 2)
           + n * p * t2 * (r * w + 1) / r
           + p * (t1 - 1) * w / r)
+    annuity_due = (w == 1) & (y == 0) & (n > 1)
+    if np.any(annuity_due):
+        below_root = annuity_due & (r > -1) & (np.sign(g) * np.sign(x + p) < 0)
+        gp = gp - np.divide(n * g, 1 + r, out=np.zeros_like(g), where=below_root)
     return g / gp
 
 
