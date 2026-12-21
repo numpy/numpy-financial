@@ -1,5 +1,7 @@
 # 1.2.0
 
+- DOC: Add loan-portfolio broadcasting examples and benchmarks ([#164](https://github.com/numpy/numpy-financial/pull/164)).
+
 ## Enhancements
 
 - ENH: Add `cumulative_principal` and `cumulative_interest` ([#165](https://github.com/numpy/numpy-financial/pull/165)).
