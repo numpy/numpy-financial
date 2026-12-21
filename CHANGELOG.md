@@ -1,5 +1,7 @@
 # 1.2.0
 
+- BUG: Reject out-of-domain returned rates and use a bracketed fallback ([#158](https://github.com/numpy/numpy-financial/pull/158)).
+
 ## Enhancements
 
 - ENH: Add `cumulative_principal` and `cumulative_interest` ([#165](https://github.com/numpy/numpy-financial/pull/165)).
