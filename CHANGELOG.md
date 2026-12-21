@@ -1,5 +1,7 @@
 # 1.2.0
 
+- ENH: Add annual-rate conversion and scheduled-compounding helpers ([#163](https://github.com/numpy/numpy-financial/pull/163)).
+
 ## Enhancements
 
 - ENH: Add `cumulative_principal` and `cumulative_interest` ([#165](https://github.com/numpy/numpy-financial/pull/165)).
