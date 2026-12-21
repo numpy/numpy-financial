@@ -1,5 +1,7 @@
 # 1.2.0
 
+- BUG: Improve `nper` accuracy for small nonzero rates ([#162](https://github.com/numpy/numpy-financial/pull/162)).
+
 ## Enhancements
 
 - ENH: Add `cumulative_principal` and `cumulative_interest` ([#165](https://github.com/numpy/numpy-financial/pull/165)).
