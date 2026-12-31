@@ -1266,7 +1266,7 @@ def npv(rate, values):
            [-2798.19, -3612.24],
            [-2884.3 , -3710.74]])
     """
-    values_inner = np.atleast_2d(values).astype(np.float64)
+    values_inner = np.atleast_2d(values).astype(np.float64, order="C")
     rate_inner = np.atleast_1d(rate).astype(np.float64)
 
     if rate_inner.ndim != 1:
