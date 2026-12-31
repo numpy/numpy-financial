@@ -252,6 +252,10 @@ class TestNpv:
             rtol=1e-2,
         )
 
+    def test_transposed_cashflows(self):
+        cashflows = numpy.array([[-100, -80], [50, 20], [75, 50]]).T
+        assert_allclose(npf.npv([0, 0.25], cashflows), [[25, -10], [-12, -32]])
+
     @given(rates=short_nicely_behaved_doubles, values=cashflow_array_strategy)
     def test_fuzz(self, rates, values):
         npf.npv(rates, values)
