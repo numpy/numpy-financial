@@ -17,6 +17,7 @@ otherwise stated.
 
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
+from math import sqrt
 from typing import Any, Callable, Final, Literal, Protocol, TypeAlias, TypeVar, overload
 
 import numpy as np
@@ -1007,6 +1008,38 @@ def rate(
     return rn
 
 
+def _irr_roots(row: npt.NDArray[Any]) -> npt.NDArray[Any]:
+    """Find growth factors, accounting for repeated positive quadratic roots."""
+    roots = np.roots(row)
+    if row.size != 3 or row.dtype.kind not in "fi":
+        return roots
+
+    # A double positive root requires two sign changes.
+    a, b, c = row.tolist()
+    if not ((a < 0 < b and c < 0) or (a > 0 > b and c > 0)):
+        return roots
+
+    # Near a double root, np.roots can report a complex pair for real roots
+    # or vice versa. Binary floats have power-of-two denominators, so scaling
+    # by the largest lets us evaluate the discriminant exactly in Python ints.
+    ratios = [x.as_integer_ratio() for x in (a, b, c)]
+    scale = max(d for _, d in ratios)
+    a, b, c = (n * (scale // d) for n, d in ratios)
+    discriminant = b * b - 4 * a * c
+    if discriminant < 0:
+        return np.empty(0)
+    center = -b / (2 * a)
+    if discriminant == 0:
+        return np.array([center])
+
+    # Distinct real roots straddle the vertex, even if they rounded together.
+    x, y = roots.tolist()
+    if np.iscomplexobj(roots) or not min(x, y) < center < max(x, y):
+        offset = sqrt(discriminant / (4 * a * a))
+        return np.array([center + offset, center - offset])
+    return roots
+
+
 def _irr_default_selection(eirr: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """ default selection logic for IRR function when there are > 1 real solutions """
      # check sign of all IRR solutions
@@ -1160,10 +1193,9 @@ def irr(values, *, raise_exceptions=False, selection_logic=_irr_default_selectio
     #
     # V0 * g^N   + V1 * g^{N-1}   +  V2 * g^{N-2}  +  V3 * g^{N-3}  + ... = 0
     #
-    # which we solve using Newton-Raphson and then reverse out the solution
-    # as eirr = g - 1 (if we are close enough to a solution)
+    # Solve for the growth factors g, then recover the rates as g - 1.
         else:
-            g = np.roots(row)
+            g = _irr_roots(row)
             eirr = np.real(g[np.isreal(g)]) - 1
 
             # Realistic IRR
