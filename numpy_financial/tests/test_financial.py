@@ -778,6 +778,34 @@ class TestIrr:
     def test_basic_values(self, v, desired):
         assert_allclose(npf.irr(v), desired, rtol=1e-2)
 
+    @pytest.mark.parametrize("scale", [1, -1, 2**58, 2.0**-600, 2.0**600])
+    def test_double_root(self, scale):
+        # -4*g**2 + 12*g - 9 = -(2*g - 3)**2, where g = 1 + irr.
+        cashflows = [v * scale for v in (-4, 12, -9)]
+        assert_equal(npf.irr(cashflows, raise_exceptions=True), 0.5)
+
+    def test_near_double_root(self):
+        # Moving the last cash flow by one ULP changes the number of roots.
+        below = numpy.nextafter(-9., -numpy.inf)
+        above = numpy.nextafter(-9., numpy.inf)
+        cashflows = [[-4, 12, c] for c in [below, -9., above]]
+        result = npf.irr(cashflows)
+        assert numpy.isnan(result[0])
+        assert_equal(result[1], 0.5)
+        assert result[2] < 0.5
+        assert_allclose(result[2], 0.5 - math.sqrt(above + 9) / 2)
+        with pytest.raises(npf.NoRealSolutionError):
+            npf.irr(cashflows[0], raise_exceptions=True)
+
+    def test_double_root_selection(self):
+        def choose_larger(rates):
+            assert_allclose(numpy.sort(rates), [0.1, 0.2])
+            return max(rates)
+
+        cashflows = [[-1, 2, -1], [-100, 230, -132]]
+        result = npf.irr(cashflows, selection_logic=choose_larger)
+        assert_allclose(result, [0., 0.2])
+
     def test_trailing_zeros(self):
         assert_allclose(
             npf.irr([-5, 10.5, 1, -8, 1, 0, 0, 0]),
